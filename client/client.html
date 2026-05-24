@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+  <title>Realtime Orders Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f12;
+      --surface: #13161b;
+      --surface2: #1a1e25;
+      --border: rgba(255,255,255,0.07);
+      --border2: rgba(255,255,255,0.12);
+      --text: #e8eaf0;
+      --muted: #6b7280;
+      --insert: #22c55e;
+      --insert-bg: rgba(34,197,94,0.1);
+      --update: #f59e0b;
+      --update-bg: rgba(245,158,11,0.1);
+      --delete: #ef4444;
+      --delete-bg: rgba(239,68,68,0.1);
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'DM Sans', sans-serif;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      padding: 28px 32px;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 14px; }
+
+    .logo {
+      width: 38px; height: 38px;
+      background: linear-gradient(135deg, #22c55e22, #22c55e44);
+      border: 1px solid var(--insert);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .logo svg { width: 18px; height: 18px; stroke: var(--insert); }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.3px;
+    }
+
+    .subtitle { font-size: 13px; color: var(--muted); margin-top: 1px; }
+
+    .live-pill {
+      display: flex; align-items: center; gap: 7px;
+      background: var(--insert-bg);
+      border: 1px solid rgba(34,197,94,0.25);
+      border-radius: 99px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--insert);
+    }
+
+    .live-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--insert);
+      animation: blink 1.4s ease-in-out infinite;
+    }
+
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    /* ── Stats bar ── */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: var(--mono);
+      letter-spacing: -1px;
+    }
+
+    .stat-value.green { color: var(--insert); }
+    .stat-value.amber { color: var(--update); }
+    .stat-value.red   { color: var(--delete); }
+
+    /* ── Events list ── */
+    .events-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .events-label {
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    #events { display: flex; flex-direction: column; gap: 8px; }
+
+    /* ── Event card ── */
+    .event-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0;
+      overflow: hidden;
+      animation: slideIn 0.22s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .card-top {
+      display: grid;
+      grid-template-columns: 4px 56px 1fr auto;
+      align-items: stretch;
+    }
+
+    .card-stripe { background: var(--muted); }
+    .card-stripe.insert { background: var(--insert); }
+    .card-stripe.update { background: var(--update); }
+    .card-stripe.delete { background: var(--delete); }
+
+    .card-op {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 14px 0;
+      border-right: 1px solid var(--border);
+    }
+
+    .op-icon {
+      width: 30px; height: 30px;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .op-icon svg { width: 14px; height: 14px; }
+    .op-icon.insert { background: var(--insert-bg); }
+    .op-icon.insert svg { stroke: var(--insert); }
+    .op-icon.update { background: var(--update-bg); }
+    .op-icon.update svg { stroke: var(--update); }
+    .op-icon.delete { background: var(--delete-bg); }
+    .op-icon.delete svg { stroke: var(--delete); }
+
+    .op-text {
+      font-size: 9px;
+      font-family: var(--mono);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .card-body { padding: 14px 16px; }
+
+    .card-row1 {
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .order-id {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-family: var(--mono);
+      padding: 2px 8px;
+      border-radius: 99px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .status-pill.pending  { background: rgba(245,158,11,0.12); color: var(--update); border: 1px solid rgba(245,158,11,0.25); }
+    .status-pill.shipped  { background: rgba(99,179,237,0.12); color: #63b3ed;       border: 1px solid rgba(99,179,237,0.25); }
+    .status-pill.delivered{ background: var(--insert-bg);      color: var(--insert); border: 1px solid rgba(34,197,94,0.25); }
+    .status-pill.cancelled{ background: var(--delete-bg);      color: var(--delete); border: 1px solid rgba(239,68,68,0.25); }
+
+    .card-row2 { display: flex; gap: 18px; }
+
+    .card-field {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .card-field strong { color: var(--text); font-weight: 500; }
+
+    .card-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 16px;
+      border-left: 1px solid var(--border);
+      min-width: 110px;
+    }
+
+    .latency {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .latency.fast { background: var(--insert-bg); color: var(--insert); }
+    .latency.mid  { background: var(--update-bg); color: var(--update); }
+    .latency.slow { background: var(--delete-bg); color: var(--delete); }
+
+    .ts-toggle {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      display: flex; align-items: center; gap: 4px;
+    }
+
+    .ts-toggle:hover { color: var(--text); }
+
+    /* ── Timestamps drawer ── */
+    .ts-drawer {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 12px 16px 12px 72px;
+      background: var(--surface2);
+    }
+
+    .ts-drawer.open { display: block; }
+
+    .ts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 24px;
+    }
+
+    .ts-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 0;
+      font-size: 11px;
+    }
+
+    .ts-key { color: var(--muted); font-family: var(--mono); }
+    .ts-val { color: var(--text);  font-family: var(--mono); }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--muted);
+    }
+
+    .empty-icon {
+      width: 48px; height: 48px;
+      border: 1px solid var(--border2);
+      border-radius: 14px;
+      margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .empty-icon svg { width: 22px; height: 22px; stroke: var(--muted); }
+    .empty p { font-size: 13px; font-family: var(--mono); }
+  </style>
+</head>
+
+<body>
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.8" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Realtime Orders</h1>
+        <div class="subtitle">CDC stream · Kafka → WebSocket</div>
+      </div>
+    </div>
+    <div class="live-pill"><div class="live-dot"></div>LIVE</div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-label">Total events</div>
+      <div class="stat-value" id="stat-total">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Inserts</div>
+      <div class="stat-value green" id="stat-insert">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Updates</div>
+      <div class="stat-value amber" id="stat-update">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Avg latency</div>
+      <div class="stat-value" id="stat-latency">—</div>
+    </div>
+  </div>
+
+  <div class="events-header">
+    <div class="events-label">Event stream</div>
+  </div>
+
+  <div id="events">
+    <div class="empty" id="empty-state">
+      <div class="empty-icon">
+        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <p>Waiting for events…</p>
+    </div>
+  </div>
+
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+  <script>
+    const counts = { total: 0, insert: 0, update: 0, latencies: [] };
+
+    const opMap = {
+      c: { cls: 'insert', label: 'INSERT', icon: `<svg fill="none" viewBox="0 0 24 24" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>` },
+      u: { cls: 'update', label: 'UPDATE', icon: `<svg fill="none" viewBox="0 0 24 24" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487z"/></svg>` },
+      d: { cls: 'delete', label: 'DELETE', icon: `<svg fill="none" viewBox="0 0 24 24" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>` },
+      r: { cls: 'insert', label: 'SNAP', icon: `<svg fill="none" viewBox="0 0 24 24" stroke-width="2" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z"/></svg>` },
+    };
+
+    function statusClass(s) {
+      if (!s) return '';
+      const l = s.toLowerCase();
+      if (l.includes('pending'))  return 'pending';
+      if (l.includes('ship'))     return 'shipped';
+      if (l.includes('deliver'))  return 'delivered';
+      if (l.includes('cancel'))   return 'cancelled';
+      return 'pending';
+    }
+
+    function latClass(ms) {
+      return ms < 200 ? 'fast' : ms < 1000 ? 'mid' : 'slow';
+    }
+
+    function fmt(iso) {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', fractionalSecondDigits: 3 }); }
+      catch { return iso; }
+    }
+
+    function toggleTs(id) {
+      const d = document.getElementById('ts-' + id);
+      const btn = document.getElementById('btn-' + id);
+      const open = d.classList.toggle('open');
+      btn.textContent = open ? '▲ timestamps' : '▼ timestamps';
+    }
+
+    function renderEvent(event) {
+      const empty = document.getElementById('empty-state');
+      if (empty) empty.remove();
+
+      const now = new Date().toISOString();
+      const latency = Math.round(new Date(now) - new Date(event.lifecycle?.kafkaTimestamp));
+      const op = opMap[event.operation] || opMap['r'];
+      const data = event.data || {};
+      const sCls = statusClass(data.status);
+      const uid = Date.now() + Math.random().toString(36).slice(2, 6);
+
+      counts.total++;
+      if (event.operation === 'c') counts.insert++;
+      if (event.operation === 'u') counts.update++;
+      if (!isNaN(latency)) counts.latencies.push(latency);
+
+      document.getElementById('stat-total').textContent = counts.total;
+      document.getElementById('stat-insert').textContent = counts.insert;
+      document.getElementById('stat-update').textContent = counts.update;
+      const avg = counts.latencies.length
+        ? Math.round(counts.latencies.reduce((a, b) => a + b, 0) / counts.latencies.length)
+        : null;
+      document.getElementById('stat-latency').textContent = avg !== null ? avg + ' ms' : '—';
+
+      const card = document.createElement('div');
+      card.className = 'event-card';
+      card.innerHTML = `
+        <div class="card-top">
+          <div class="card-stripe ${op.cls}"></div>
+          <div class="card-op">
+            <div class="op-icon ${op.cls}">${op.icon}</div>
+            <span class="op-text">${op.label}</span>
+          </div>
+          <div class="card-body">
+            <div class="card-row1">
+              <span class="order-id">#${data.id || '—'}</span>
+              ${data.status ? `<span class="status-pill ${sCls}">${data.status}</span>` : ''}
+            </div>
+            <div class="card-row2">
+              ${data.customer_name ? `<div class="card-field"><strong>${data.customer_name}</strong></div>` : ''}
+              ${data.product_name  ? `<div class="card-field">${data.product_name}</div>` : ''}
+            </div>
+          </div>
+          <div class="card-meta">
+            <span class="latency ${latClass(latency)}">${latency} ms</span>
+            <button class="ts-toggle" id="btn-${uid}" onclick="toggleTs('${uid}')">▼ timestamps</button>
+          </div>
+        </div>
+        <div class="ts-drawer" id="ts-${uid}">
+          <div class="ts-grid">
+            <div class="ts-row"><span class="ts-key">db</span><span class="ts-val">${fmt(event.lifecycle?.databaseTimestamp)}</span></div>
+            <div class="ts-row"><span class="ts-key">kafka</span><span class="ts-val">${fmt(event.lifecycle?.kafkaTimestamp)}</span></div>
+            <div class="ts-row"><span class="ts-key">backend</span><span class="ts-val">${fmt(event.lifecycle?.backendTimestamp)}</span></div>
+            <div class="ts-row"><span class="ts-key">frontend</span><span class="ts-val">${fmt(now)}</span></div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('events').prepend(card);
+    }
+
+    const socket = io("http://localhost:4000");
+
+    socket.on("connect", () => {
+      console.log("Connected to websocket server");
+    });
+
+    socket.on("order_updated", (event) => {
+      console.log("Realtime Event:", event);
+      renderEvent(event);
+    });
+  </script>
+
+</body>
+</html>

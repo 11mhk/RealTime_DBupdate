@@ -1,0 +1,18 @@
+{
+  "name": "orders-connector",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "localhost",
+    "database.port": "5432",
+    "database.user": "debezium",
+    "database.password": "dbz",
+    "database.dbname": "orders_db",
+    "topic.prefix": "orders_server",
+    "plugin.name": "pgoutput",
+    "table.include.list": "public.orders",
+    "publication.name": "dbz_publication",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "debezium",
+    "snapshot.mode": "initial"
+  }
+}
